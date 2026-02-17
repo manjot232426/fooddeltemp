@@ -1,0 +1,100 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      default-filters:
+        - PreserveHostHeader
+      routes:
+        # User Service Routes (Public - no JWT required for register/login)
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/users/**, /api/auth/**
+          filters:
+            - StripPrefix=1
+            - JwtAuthenticationFilter
+        
+        # Admin Routes (Protected - ADMIN role required)
+        - id: admin-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/admin/**
+          filters:
+            - StripPrefix=1
+            - JwtAuthenticationFilter
+        
+        # Restaurant Service Routes (Protected)
+        - id: restaurant-service
+          uri: lb://restaurant-service
+          predicates:
+            - Path=/api/restaurants/**, /api/menu/**, /api/owner/**
+          filters:
+            - StripPrefix=1
+            - JwtAuthenticationFilter
+        
+        # Order Service Routes (Protected)
+        - id: order-service
+          uri: lb://order-service
+          predicates:
+            - Path=/api/orders/**, /api/tracking/**
+          filters:
+            - StripPrefix=1
+            - JwtAuthenticationFilter
+        
+        # Payment Service Routes (Protected)
+        - id: payment-service
+          uri: lb://paymentservice
+          predicates:
+            - Path=/api/payments/**
+          filters:
+            - StripPrefix=1
+            - JwtAuthenticationFilter
+        
+        # Delivery Service Routes (Protected)
+        - id: delivery-service
+          uri: lb://delivery-service
+          predicates:
+            - Path=/api/deliveries/**, /api/agents/**, /api/delivery/**
+          filters:
+            - StripPrefix=1
+            - JwtAuthenticationFilter
+        
+        # Notification Service Routes (Protected - Admin only)
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/campaigns/**, /api/templates/**
+          filters:
+            - StripPrefix=1
+            - JwtAuthenticationFilter
+
+server:
+  port: 8080
+
+jwt:
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty: INFO
